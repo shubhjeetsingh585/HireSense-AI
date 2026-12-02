@@ -41,8 +41,10 @@ Job Description:
         output = result.stdout.strip()
         cleaned = re.sub(r'\x1b\[[0-9;]*[a-zA-Z]', '', output)
         cleaned = re.sub(r'\*+', '', cleaned)
-        cleaned = re.sub(r'\n{2,}', '\n', cleaned)
-        cleaned = re.sub(r'\s{2,}', ' ', cleaned)
+        cleaned = cleaned.replace('\r\n', '\n').replace('\r', '\n')
+        cleaned = re.sub(r'[ \t]+\n', '\n', cleaned)
+        cleaned = re.sub(r'\n{3,}', '\n\n', cleaned)
+        cleaned = re.sub(r'[ \t]{2,}', ' ', cleaned)
         cleaned = re.sub(r'[^\x00-\x7F]+', '', cleaned)
         return cleaned.strip() if len(cleaned) > 50 else "Rewrite failed"
     except Exception as e:

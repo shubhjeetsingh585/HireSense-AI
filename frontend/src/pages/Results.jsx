@@ -29,10 +29,23 @@ const resumeSkills = (data.resume_skills || []);
 const jdSkills = (data.jd_keywords || []);
  return (
   <div className="results-page">
-    <h1 className="results-title">Analysis Results</h1>
+    <header className="site-header">
+      <a className="brand-mark" href="/" aria-label="HireSense AI home">
+        HIRE<span>SENSE</span><b>AI</b>
+      </a>
+      <p className="header-edition">YOUR CANDIDATE REPORT <span>/</span> HS — 01</p>
+    </header>
+    <main className="results-main">
+    <div className="results-heading">
+      <div className="hero-kicker"><span className="kicker-rule" />THE REVIEW IS IN</div>
+      <h1 className="results-title">Your next move,<br /><em>in better focus.</em></h1>
+      <p>A practical snapshot of your fit, your strengths, and the details worth improving.</p>
+    </div>
     {/* ATS Score */}
-    <div className="card">
-      <h2>ATS Score: {data.ats_score_after}</h2>
+    <div className="card score-card">
+      <span className="card-eyebrow">YOUR MATCH SCORE</span>
+      <h2>{data.ats_score_after}<span> / 100</span></h2>
+      <p>After tailoring your resume to this opportunity</p>
     </div>
     {/* Bar Chart */}
     <div className="card chart-card">
@@ -63,7 +76,7 @@ const jdSkills = (data.jd_keywords || []);
     {/* Skills */}
     <div className="grid-2">
       <div className="card">
-        <h3 style={{ color: "#22c55e" }}>Matched Skills</h3>
+        <h3 className="matched-title">Matched Skills</h3>
         <ul>
           {matched.map((s, i) => (
             <li key={i}>{s}</li>
@@ -71,7 +84,7 @@ const jdSkills = (data.jd_keywords || []);
         </ul>
       </div>
       <div className="card">
-        <h3 style={{ color: "#ef4444" }}>Missing Skills</h3>
+        <h3 className="missing-title">Skills to develop</h3>
         <ul>
           {missing.map((s, i) => (
             <li key={i}>{s}</li>
@@ -141,10 +154,15 @@ const jdSkills = (data.jd_keywords || []);
       </ul>
     </div>
     {/* Resume */}
-    <div className="card">
+    <div className="card rewritten-card">
       <h3>Rewritten Resume</h3>
-      <p>{data.rewritten_resume}</p>
+      <p className="rewritten-resume">{data.rewritten_resume}</p>
     </div>
+    </main>
+    <footer className="home-footer">
+      <span>HIRESENSE AI</span>
+      <span>MAKE YOUR EXPERIENCE COUNT.</span>
+    </footer>
   </div>
 );
 }

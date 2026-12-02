@@ -4,12 +4,10 @@ from resume_parser import extract_resume_text
 from jd_parser import extract_jd_text
 from skill_extractor import extract_skills
 from keyword_extractor import extract_keywords
-from ai_keyword_extractor import extract_keywords_ai
 from ai_skill_extractor import extract_skills_ai
 from matcher import match_skills
 from ats_score import calculate_advanced_ats_score
 from llm_rewriter import rewrite_resume_sections
-from visualizer import create_ats_bar_chart, create_pie_chart
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
@@ -85,7 +83,8 @@ def unique_list(lst):
 async def analyze_resume(
     resume: UploadFile = File(...),
     job_description: str = Form(None),
-    jd_file: UploadFile = File(None)
+    jd_file: UploadFile = File(None),
+    include_charts: bool = Form(True)
 ):
     # Extract resume
     resume_text = await extract_resume_text(resume)
@@ -98,16 +97,11 @@ async def analyze_resume(
         return {"error": "Provide job_description or jd_file"}
     if not jd_text or len(jd_text.strip()) < 50:
         return {"error": "JD extraction failed"}
-    # Run AI tasks
-    jd_skills_task = run_in_thread(
-        cached_call, jd_text+"_skills", extract_skills_ai, jd_text
+    # Extract JD skills and keywords in one model call.
+    jd_skill_data = await run_in_thread(
+        cached_call, jd_text+"_analysis", extract_skills_ai, jd_text
     )
-    jd_keywords_task = run_in_thread(
-        cached_call, jd_text+"_keywords", extract_keywords_ai, jd_text
-    )
-    jd_skill_data, jd_keywords = await asyncio.gather(
-        jd_skills_task, jd_keywords_task
-    )
+    jd_keywords = jd_skill_data.get("keywords", [])
     # Resume skills
     # after extracting resume_skills
     resume_skills = unique_list([
@@ -179,10 +173,20 @@ async def analyze_resume(
         ats_score_before,
         min(raw_ats_after, ats_score_before + 20, 92)
     )
-    # Charts
-    ats_chart = create_ats_bar_chart(ats_score_before, ats_score_after)
-    jd_chart = create_pie_chart("JD Keywords", jd_keywords)
-    resume_chart = create_pie_chart("Resume Skills", resume_skills)
+    # The frontend renders charts itself; preserve server chart generation for API callers that need it.
+    charts = {
+        "ats_bar": None,
+        "jd_keywords_pie": None,
+        "resume_pie": None
+    }
+    if include_charts:
+        from visualizer import create_ats_bar_chart, create_pie_chart
+
+        charts = {
+            "ats_bar": create_ats_bar_chart(ats_score_before, ats_score_after),
+            "jd_keywords_pie": create_pie_chart("JD Keywords", jd_keywords),
+            "resume_pie": create_pie_chart("Resume Skills", resume_skills)
+        }
     # Suggestions
     suggestions = [
         f"Add or improve experience in {s}"
@@ -200,11 +204,7 @@ async def analyze_resume(
         "missing_skills": missing_all,
         "ats_score_before": ats_score_before,
         "ats_score_after": ats_score_after,
-        "charts": {
-            "ats_bar": ats_chart,
-            "jd_keywords_pie": jd_chart,
-            "resume_pie": resume_chart
-        },
+        "charts": charts,
         "suggestions": suggestions,
         "rewritten_resume": rewritten_resume
     }

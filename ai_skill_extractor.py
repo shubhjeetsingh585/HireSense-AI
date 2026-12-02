@@ -3,17 +3,19 @@ import json
 import re
 def extract_skills_ai(text):
     prompt = f"""
-Extract skills from this job description.
+Extract skills and technical keywords from this job description.
 Return ONLY valid JSON.
 STRICT FORMAT:
 {{
   "must_have": ["skill1", "skill2"],
-  "good_to_have": ["skill3", "skill4"]
+  "good_to_have": ["skill3", "skill4"],
+  "keywords": ["keyword1", "keyword2"]
 }}
 RULES:
 - No explanation
 - No text outside JSON
 - Must include at least 3 skills in each list
+- Include 15-20 unique technical keywords, tools, and concepts
 Job Description:
 {text}
 """
@@ -41,10 +43,16 @@ Job Description:
                     for s in data.get("good_to_have", [])
                     if len(s) > 2
                 ]
-                if must_have or good_to_have:
+                keywords = [
+                    k.lower().strip()
+                    for k in data.get("keywords", [])
+                    if isinstance(k, str) and len(k.strip()) > 2
+                ]
+                if must_have or good_to_have or keywords:
                     return {
                         "must_have": list(set(must_have)),
-                        "good_to_have": list(set(good_to_have))
+                        "good_to_have": list(set(good_to_have)),
+                        "keywords": list(dict.fromkeys(keywords))[:18]
                     }
             except Exception as e:
                 print("JSON parsing failed:", e)
@@ -52,11 +60,13 @@ Job Description:
         fallback_good = ["docker", "aws", "ci/cd"]
         return {
             "must_have": fallback_must,
-            "good_to_have": fallback_good
+            "good_to_have": fallback_good,
+            "keywords": []
         }
     except Exception as e:
         print("AI Skill Extract Error:", e)
         return {
             "must_have": ["react", "node", "mongodb"],
-            "good_to_have": ["docker", "aws"]
+            "good_to_have": ["docker", "aws"],
+            "keywords": []
         }
