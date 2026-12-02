@@ -23,16 +23,16 @@ def calculate_advanced_ats_score(resume_text, jd_skills, matched_skills):
         context_score += 1
     if "database" in resume_text_lower:
         context_score += 1
-    context_score = min(context_score, 11)
+    context_score = min(context_score, 10)
     # Penalty
     missing_count = len(jd_skills) - len(matched_skills)
     penalty = missing_count * 2 if missing_count > 0 else 0
     # Base
-    base_score = 25
+    base_score = 40
     # Final
     final_score = (
-        0.45 * skill_score +
-        0.10 * freq_score +
+        0.50 * skill_score +
+        0.20 * freq_score +
         0.10 * context_score +
         base_score -
         penalty
